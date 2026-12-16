@@ -738,6 +738,10 @@ vault: { file: secret_group_vars/pulsar.yml }
 
 </details>
 
+`naming.vault_var` is used as a Jinja variable name in the rendered files (`{{ rabbitmq_password_galaxy_alice01_byoc }}`),
+so it must contain `{x}`, never `{x_dash}` (Jinja reads `-` as a subtraction and the deploy fails with an undefined
+variable), plus a fixed prefix or suffix, and may only use letters, digits and `_`, not starting with a digit.
+
 `naming.branch` must contain `{x}` or `{x_dash}` exactly once plus a fixed prefix or suffix (`{x}_byoc_ci`,
 `byoc/{x}`), so that every user gets their own branch and no BYOC name on its own (such as `master`) is ever a branch
 name. The fixed part may use lowercase letters, digits, `_`, `-` and `/` (no empty parts), so every branch is one git

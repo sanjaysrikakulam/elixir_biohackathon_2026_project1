@@ -175,6 +175,43 @@ def test_branch_pattern_naming_the_user_is_accepted(tmp_path, branch):
     assert SiteConfig.load(str(_eu_with_branch(tmp_path, branch))).naming.branch == branch
 
 
+def _eu_with_vault_var(tmp_path, vault_var):
+    eu = SiteConfig.builtin_path("eu").read_text()
+    text = eu.replace("vault_var: rabbitmq_password_galaxy_{x}_byoc", f'vault_var: "{vault_var}"')
+    assert text != eu
+    path = tmp_path / "site.yml"
+    path.write_text(text)
+    return path
+
+
+@pytest.mark.parametrize(
+    "vault_var",
+    [
+        "rabbitmq_password_{x_dash}",  # "-" in the name: Jinja reads it as a subtraction
+        "rabbitmq-password-{x}",  # "-" in the fixed text
+        "rabbitmq.password_{x}",
+        "1rabbitmq_password_{x}",  # starts with a digit
+        "rabbitmq_password",  # no name: every user would share one password
+        "rabbitmq_password_{x!r}",
+        "rabbitmq_password_{x:>5}",
+        "rabbitmq_password_{y}",
+        "{x}",  # the BYOC name alone: "none" or "if" would be a Jinja keyword
+        "{{x}}_{x}",  # escaped braces render a literal "{x}"
+        "rabbitmq_password_{x",
+    ],
+)
+def test_vault_var_that_is_not_a_jinja_variable_name_is_rejected(tmp_path, vault_var):
+    with pytest.raises(ConfigError, match=r"naming\.vault_var"):
+        SiteConfig.load(str(_eu_with_vault_var(tmp_path, vault_var)))
+
+
+@pytest.mark.parametrize(
+    "vault_var", ["rabbitmq_password_galaxy_{x}_byoc", "{x}_mq_password", "MQ_PW_{x}", "pw_{x}_{x}"]
+)
+def test_vault_var_that_is_a_jinja_variable_name_is_accepted(tmp_path, vault_var):
+    assert SiteConfig.load(str(_eu_with_vault_var(tmp_path, vault_var))).naming.vault_var == vault_var
+
+
 def test_site_config_without_naming_uses_the_default_branch_pattern(tmp_path):
     path = tmp_path / "site.yml"
     text = SiteConfig.builtin_path("eu").read_text()
