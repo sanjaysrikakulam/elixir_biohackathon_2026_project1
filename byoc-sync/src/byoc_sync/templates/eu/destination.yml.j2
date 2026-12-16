@@ -8,7 +8,10 @@
 [% if req.nfs_path %]
   env:
     SINGULARITY_CACHEDIR: [[ (req.nfs_path ~ "/var/database/container_cache") | q ]]
+[% endif %]
   params:
+    submit_native_specification: "--nodes=1 --ntasks=1 --cpus-per-task={max(1, int(cores))} --mem={int(mem*1024)}{' --gres=gpu:%d' % int(globals().get('gpus') or 0) if int(globals().get('gpus') or 0) > 0 else ''}"
+[% if req.nfs_path %]
     jobs_directory: [[ (req.nfs_path ~ "/staging") | q ]]
     persistence_directory: [[ (req.nfs_path ~ "/persisted_data") | q ]]
 [% endif %]
@@ -17,7 +20,11 @@
       - [[ names.tag ]]
   rules:
     - id: byoc-owner-guard
+[% if galaxy_id %]
+      if: [[ ("user is None or " ~ (galaxy_id | pystr) ~ " not in (str(user.id), app.security.encode_id(user.id))") | q ]]
+[% else %]
       if: [[ ("user is None or user.email != " ~ (email | pystr)) | q ]]
+[% endif %]
       execute: |
         from tpv.core.entities import TryNextDestinationOrFail
         raise TryNextDestinationOrFail("[[ names.destination_id ]] only accepts jobs of its owner")

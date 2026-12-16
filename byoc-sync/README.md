@@ -267,7 +267,7 @@ diff --git a/files/galaxy/tpv/destinations.yml.j2 b/files/galaxy/tpv/destination
 index 4516e2d9..0b4d6789 100644
 --- a/files/galaxy/tpv/destinations.yml.j2
 +++ b/files/galaxy/tpv/destinations.yml.j2
-@@ -537,6 +537,28 @@ destinations:
+@@ -537,6 +537,29 @@ destinations:
        submit_native_specification: "--partition=l40s --nodes=1 --ntasks-per-node=1 --cpus-per-task={int(cores)} --mem={int(mem * 1024)} --gres=gres/gpu:{int(gpus)} --time=10:00:00 -J pulsar_3dtrees_j{job.id}"
        singularity_run_extra_arguments: "--nv --bind \"$_GALAXY_JOB_TMP_DIR:/tmp\" --bind \"$_GALAXY_JOB_TMP_DIR:/home/datascience\" --bind \"$_GALAXY_JOB_TMP_DIR:/in\""
  
@@ -281,6 +281,7 @@ index 4516e2d9..0b4d6789 100644
 +    env:
 +      SINGULARITY_CACHEDIR: "/data/byoc/maria/var/database/container_cache"
 +    params:
++      submit_native_specification: "--nodes=1 --ntasks=1 --cpus-per-task={max(1, int(cores))} --mem={int(mem*1024)}{' --gres=gpu:%d' % int(globals().get('gpus') or 0) if int(globals().get('gpus') or 0) > 0 else ''}"
 +      jobs_directory: "/data/byoc/maria/staging"
 +      persistence_directory: "/data/byoc/maria/persisted_data"
 +    scheduling:
@@ -403,6 +404,15 @@ Changes to tell Galaxy admins and BYOC users about now. The form lives in the pl
     folder such as `/var` is accepted), because the path is only used on the user's own Pulsar, never on the Galaxy
     server. Reviewers see it in the pull request diff (`jobs_directory`, `persistence_directory`,
     `SINGULARITY_CACHEDIR`).
+- **Job resources on Slurm endpoints.** Each generated destination sets `submit_native_specification` with the
+  job's cores and memory, next to the `submit_request_cpus`/`submit_request_memory` it inherits from `pulsar_default`.
+  Pulsar's HTCondor manager uses the `submit_request_*` keys, its Slurm managers pass the native specification to
+  `sbatch` (`queued_drmaa`, and `queued_cli` from Pulsar 0.16.6; older `queued_cli` versions ignore it and run every
+  job with the cluster's defaults). A `native_specification` set on the Pulsar manager overrides it. A job that
+  needs GPUs also gets `--gres=gpu:<n>`, with the GPU count TPV worked out for the job (after the tool's limits); the
+  expression looks `gpus` up with `globals().get` because TPV defines it only for tools that ask for GPUs.
+  byoc-sync manages this key like the limits: a hand edit of it (say, adding `--partition`) is overwritten on the
+  next run, while other hand-added `params` stay.
 - **Password label.** byoc-sync accepts only 10-128 letters and digits, but the current label says only
   "alphanumerical, at least 10 characters" and Galaxy itself checks nothing. A password that breaks the rule makes the
   request `invalid`: nothing is published, and only the admins see the reason in the run report. Galaxy gives the user

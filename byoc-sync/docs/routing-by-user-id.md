@@ -35,7 +35,7 @@ byoc-sync only adds entries next to an existing one, so the file starts with the
 
 ## Setting it up
 
-[`../galaxy-side/site-by-user-id.yml`](../galaxy-side/site-by-user-id.yml) is usegalaxy.eu's site file with these changes: `owner_key: galaxy_id`, the `users` target pointing at the owners file, and the templates in [`../galaxy-side/site-templates/`](../galaxy-side/site-templates/). Of those, `destination.yml.j2` has the id guard and `owner.yml.j2` writes the owner entry; the runner and RabbitMQ templates are usegalaxy.eu's. A site copies them, adapts the paths and adds the TPV rule.
+[`../galaxy-side/site-by-user-id.yml`](../galaxy-side/site-by-user-id.yml) is usegalaxy.eu's site file with these changes: `owner_key: galaxy_id`, the `users` target pointing at the owners file, and byoc-sync's built-in `eu` templates ([`../src/byoc_sync/templates/eu/`](../src/byoc_sync/templates/eu/)), the same as in e-mail mode. With `owner_key: galaxy_id`, `destination.yml.j2` writes the id guard instead of the e-mail one, and `owner.yml.j2` writes the owner entry. A site copies the site file (and the templates, if it changes them), adapts the paths and adds the TPV rule.
 
 ## Why it is safe
 

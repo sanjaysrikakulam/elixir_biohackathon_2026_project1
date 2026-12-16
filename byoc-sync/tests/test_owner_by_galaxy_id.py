@@ -21,7 +21,6 @@ from .test_planner import FIXTURES, VAULT_PASSWORD, prefs, user
 
 ROOT = Path(__file__).parents[1]
 EU_TEMPLATES = ROOT / "src" / "byoc_sync" / "templates" / "eu"
-ID_TEMPLATES = ROOT / "galaxy-side" / "site-templates"
 OWNERS = "files/galaxy/tpv/byoc_owners.yml"
 DEST = "files/galaxy/tpv/destinations.yml.j2"
 ALICE = "0e0fad4d103ae8ed"
@@ -50,10 +49,9 @@ def id_site_raw() -> dict:
 def site(tmp_path):
     templates = tmp_path / "site" / "templates"
     templates.mkdir(parents=True)
-    for name in ("runner.yml.j2", "mq_user.yml.j2"):
+    # The same templates as e-mail mode: they switch on owner_key
+    for name in ("runner.yml.j2", "mq_user.yml.j2", "destination.yml.j2", "owner.yml.j2"):
         shutil.copy(EU_TEMPLATES / name, templates / name)
-    for name in ("destination.yml.j2", "owner.yml.j2"):
-        shutil.copy(ID_TEMPLATES / name, templates / name)
     return SiteConfig.from_dict(id_site_raw(), base=tmp_path / "site", source="id-site")
 
 
@@ -246,8 +244,8 @@ class _App:
 
 
 def _guard_condition(galaxy_id: str) -> str:
-    text = (ID_TEMPLATES / "destination.yml.j2").read_text()
-    line = next(line for line in text.splitlines() if line.strip().startswith("if:"))
+    text = (EU_TEMPLATES / "destination.yml.j2").read_text()
+    line = next(line for line in text.splitlines() if line.strip().startswith("if:") and "galaxy_id" in line)
     assert "galaxy_id | pystr" in line
     return f"user is None or {galaxy_id!r} not in (str(user.id), app.security.encode_id(user.id))"
 
