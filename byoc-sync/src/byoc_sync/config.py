@@ -47,6 +47,25 @@ def _branch_pattern_ok(pattern: str) -> bool:
     return _SAFE_BRANCH.fullmatch(pattern.format(x="abc", x_dash="abc")) is not None
 
 
+# A Jinja (and Ansible) variable name: "-" or "." would be read as an operator.
+_VAR_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _vault_var_pattern_ok(pattern: str) -> bool:
+    """Only plain ``{x}`` fields, at least one (so every BYOC name gets its own password), plus fixed text, and the
+    result must be a variable name: ``{x_dash}`` has "-", which Jinja reads as a subtraction."""
+    try:
+        parts = list(string.Formatter().parse(pattern))
+    except ValueError:
+        return False
+    found = [(name, spec, conv) for _, name, spec, conv in parts if name is not None]
+    fixed = "".join(literal for literal, *_ in parts)
+    # Fixed text too: a bare "{x}" would turn the BYOC names "none", "true", "if", ... into Jinja keywords.
+    if not fixed or not found or any(name != "x" or spec or conv for name, spec, conv in found):
+        return False
+    return _VAR_NAME.fullmatch(pattern.format(x="abc")) is not None
+
+
 def _clash(pattern: str, ref: str) -> str | None:
     """Whose branch would be ``ref`` or share a path with it (git cannot hold ``a`` and ``a/b`` at once):
     "the BYOC name '...'", "every BYOC name", or None. ``pattern`` must have passed ``_branch_pattern_ok``."""
@@ -96,6 +115,12 @@ class SiteConfig:
             raise ConfigError(
                 f"{where}naming.branch must contain {{x}} or {{x_dash}} exactly once plus a fixed prefix or suffix "
                 f"made of lowercase letters, digits, '_', '-' and '/' (e.g. '{{x}}_byoc_ci'), got {branch!r}"
+            )
+        if not _vault_var_pattern_ok(self.naming.vault_var):
+            raise ConfigError(
+                f"{where}naming.vault_var must be a variable name (letters, digits and '_', not starting with a "
+                f"digit) containing {{x}} (not {{x_dash}}), e.g. 'rabbitmq_password_galaxy_{{x}}_byoc', "
+                f"got {self.naming.vault_var!r}"
             )
         for fixed, what in ((self.base_branch, "base_branch"), (SINGLE_BRANCH, "the --single-pr branch")):
             who = _clash(branch, fixed)
