@@ -11,6 +11,13 @@ from byoc_sync.yamledit.doc import Doc
 
 from .conftest import request_for
 
+# Every generated destination passes the job's cores and memory to a Slurm endpoint (HTCondor endpoints use the
+# submit_request_* keys inherited from pulsar_default).
+NATIVE_SPEC = {
+    "submit_native_specification": "--nodes=1 --ntasks=1 --cpus-per-task={max(1, int(cores))} --mem={int(mem*1024)}"
+    "{' --gres=gpu:%d' % int(globals().get('gpus') or 0) if int(globals().get('gpus') or 0) > 0 else ''}"
+}
+
 FILES = {
     "mq": "group_vars/mq.yml",
     "job_conf": "templates/galaxy/config/job_conf.yml",
@@ -129,6 +136,7 @@ def test_nfs_path_added_changed_and_removed(site, eu_fixtures):
     added = plan(site, "destinations", created, (with_nfs.id, with_nfs)).text
     data = Doc(added).data["destinations"]["pulsar_alice01_byoc_tpv"]
     assert data["params"] == {
+        **NATIVE_SPEC,
         "jobs_directory": "/mnt/share/staging",
         "persistence_directory": "/mnt/share/persisted_data",
     }
@@ -150,15 +158,17 @@ def test_hand_added_keys_survive_updates(site, eu_fixtures):
     text = (eu_fixtures / FILES["destinations"]).read_text()
     obj = desired(site, "destinations", request_for())
     created = plan(site, "destinations", text, (obj.id, obj)).text
-    edited = created.replace(
-        "    runner: pulsar_eu_alice01_byoc\n",
-        "    runner: pulsar_eu_alice01_byoc\n    # tuned by an admin\n    params:\n      submit_request_cpus: 4\n",
+    edited = edit_entry(
+        created,
+        "pulsar_alice01_byoc_tpv",
+        "    params:\n",
+        "    params:\n      # tuned by an admin\n      submit_request_cpus: 4\n",
     )
     new = desired(site, "destinations", request_for(max_cores=12))
     result = plan(site, "destinations", edited, (new.id, new))
     entry = Doc(result.text).data["destinations"]["pulsar_alice01_byoc_tpv"]
-    assert entry["params"] == {"submit_request_cpus": 4} and entry["max_accepted_cores"] == 12
-    assert "    # tuned by an admin" in result.text
+    assert entry["params"] == {"submit_request_cpus": 4, **NATIVE_SPEC} and entry["max_accepted_cores"] == 12
+    assert "      # tuned by an admin" in result.text
 
 
 def test_hand_added_list_items_survive_updates(site, eu_fixtures):
@@ -327,7 +337,7 @@ def test_clearing_nfs_keeps_hand_added_params(site, eu_fixtures):
     entry = Doc(plan(site, "destinations", edited, (base.id, base)).text).data["destinations"][
         "pulsar_alice01_byoc_tpv"
     ]
-    assert entry["params"] == {"submit_request_cpus": 2} and "env" not in entry
+    assert entry["params"] == {**NATIVE_SPEC, "submit_request_cpus": 2} and "env" not in entry
 
 
 @pytest.mark.parametrize(

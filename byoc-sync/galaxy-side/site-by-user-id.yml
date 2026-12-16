@@ -1,10 +1,11 @@
 # Example: usegalaxy.eu's site configuration with ownership by Galaxy user id instead of e-mail
-# (docs/routing-by-user-id.md). Copy it with site-templates/ next to it and adapt the paths.
+# (docs/routing-by-user-id.md). Copy it and adapt the paths. It uses byoc-sync's built-in "eu" templates, which
+# switch to the id owner guard and the owners file with owner_key: galaxy_id.
 # Paths are relative to the playbook checkout; "path" is where the collection lives inside the file.
 section: byoc_pulsar
 user_preferences_file: files/galaxy/config/user_preferences_extra_conf.yml
 base_branch: master
-templates: site-templates
+templates: eu
 owner_key: galaxy_id
 site:
   mq_host: mq.galaxyproject.eu
