@@ -5,33 +5,43 @@ byoc_pulsar:
   description: >
     Bring your own Pulsar endpoint. Pick a name and a RabbitMQ password for your Pulsar; it logs in to
     RABBITMQ_HOST:PORT as galaxy_<name>_byoc on the vhost /pulsar/galaxy_<name>_byoc.
-    An administrator reviews every new or changed endpoint before Galaxy sends jobs to it.
+    Your Pulsar is used once the admins have reviewed, merged and deployed your request; every change is
+    reviewed again. Galaxy does not check the values below: a request that breaks a rule is not applied.
+    Name, password, cores and memory are required.
   inputs:
     - name: username
-      label: "Name of your endpoint, 3-32 lower-case letters, digits or '_' (e.g. alice01)."
+      label: >-
+        Required. Name of your endpoint (e.g. alice01). 3-32 characters: lowercase letters, digits and '_' only,
+        starting with a letter. No '-', spaces or capitals; must not contain '__' or end with '_' or '_byoc'.
       type: text
       required: False
     - name: password
-      label: "RabbitMQ password for your Pulsar, at least 10 letters or digits."
+      label: >-
+        Required. RabbitMQ password for your Pulsar. 10-128 characters: letters and digits only, no '-', '_' or other
+        special characters.
       type: password
       required: False
     - name: max_accepted_cores
-      label: Maximum number of CPU cores per job.
+      label: Required. Maximum number of CPU cores per job (whole number, 1-1024).
       type: number
       required: False
     - name: max_accepted_mem
-      label: Maximum memory per job (in GB).
+      label: Required. Maximum memory per job in GB (0.1-16384).
       type: number
       required: False
     - name: min_accepted_gpus
-      label: Minimum number of GPUs (0 if you do not share GPUs).
+      label: Optional. Minimum number of GPUs a job must request (whole number, 0-64, not more than the maximum; empty or 0 if you do not share GPUs).
       type: number
       required: False
     - name: max_accepted_gpus
-      label: Maximum number of GPUs (0 if you do not share GPUs).
+      label: Optional. Maximum number of GPUs per job (whole number, 0-64; empty or 0 if you do not share GPUs).
       type: number
       required: False
     - name: nfs_path
-      label: Path of the NFS share your Pulsar uses for staging, persisted data and the container cache (e.g. /data/share).
+      label: >-
+        Optional. Absolute path of the NFS share your Pulsar uses (e.g. /data/share). Galaxy sends job staging to
+        <path>/staging, persisted data to <path>/persisted_data and the container cache to
+        <path>/var/database/container_cache. Letters, digits, '.', '_', '-' and '/' only, at most 255 characters;
+        not '/' itself, no '//', '.' or '..' parts.
       type: text
       required: False
