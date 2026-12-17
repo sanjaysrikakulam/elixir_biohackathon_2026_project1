@@ -119,7 +119,8 @@ def check_form(repo: Repo) -> None:
     if vaulted:
         raise PlanError(
             f"{relative}: inputs {', '.join(map(str, vaulted))} of '{repo.site.section}' use 'store: vault'; "
-            "their values are encrypted inside Galaxy and cannot be read (see docs/GAPS.md)"
+            "their values are encrypted inside Galaxy and cannot be read; keep the inputs plain "
+            "(see docs/reference.md#form-rules)"
         )
 
 

@@ -7,7 +7,7 @@ form values. Detail calls run on a bounded thread pool; BioBlend retries failed 
 For large servers the gxadmin source answers the same question with a single SQL query.
 
 On Galaxy 26.2 and later password inputs are no longer returned; such records are flagged
-``password_unreadable`` (see docs/GAPS.md).
+``password_unreadable``; use the gxadmin source there (see docs/reference.md#setup-notes).
 """
 
 from __future__ import annotations

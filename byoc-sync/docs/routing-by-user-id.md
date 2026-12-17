@@ -45,10 +45,10 @@ Setting the form's name to empty stops routing at once, before the removal pull 
 
 ## What changed in byoc-sync
 
-- A site setting `owner_key: email | galaxy_id`, default `email`. The planner uses this key wherever it used the e-mail: claims, owners, conflicts, the allow list (which accepts e-mails and ids) and the reports. With `galaxy_id` the plan, the reports and the pull requests show the user id, not the address.
+- A site setting `owner_key: email | galaxy_id`, default `email`. The planner uses this key wherever it used the e-mail: claims, owners, conflicts, the allow list (which accepts e-mails and ids) and the reports. With `galaxy_id` the plan, the reports and the pull requests show the user id, not the address. Exception: users whose data could not be read are reported by e-mail, on stderr and in the JSON report's `scan.errors` and `scan.unreadable`; keep that report private.
 - The `users` target is the ownership file when `owner_key` is `galaxy_id` (`id: owner_key`). Its entries name the endpoint with a plain `name:` field.
 - The templates get `owner_key` and `galaxy_id`. With `galaxy_id`, `email` and `email_key` are empty, so no template can put an address into a file.
 - Both sources look owners up by id (`lookup_id`): the API by encoded id, gxadmin by database id. Users whose data cannot be read are recorded by e-mail and id, so their entries stay untouched in either mode.
 - Use one source per site: the API source reports encoded ids and the gxadmin source database ids, so switching sources would change every stored id.
 
-usegalaxy.eu keeps its current setup. A site that wants addresses out of its repository sets `owner_key: galaxy_id`, adds the TPV rule once and uses a destination template with the id guard.
+usegalaxy.eu keeps its current setup. A site that wants addresses out of its repository sets `owner_key: galaxy_id` and adds the TPV rule once; the built-in `eu` destination template writes the id guard by itself.

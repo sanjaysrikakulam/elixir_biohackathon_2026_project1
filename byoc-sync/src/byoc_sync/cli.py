@@ -171,7 +171,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="open pull requests again even if an identical one was closed without merging",
     )
     b.add_argument(
-        "--allow-list", type=Path, metavar="FILE", help="only these e-mails (one per line) may get new endpoints"
+        "--allow-list",
+        type=Path,
+        metavar="FILE",
+        help="only these e-mails or Galaxy user ids (one per line) may get new endpoints",
     )
     b.add_argument("--validate-tpv", action="store_true", help="run 'tpv lint' on the edited TPV users file")
     b.add_argument("--tpv-cmd", default="tpv", help="TPV command for --validate-tpv (default: %(default)s)")
